@@ -43,8 +43,9 @@ Gradle run inside the application container.
 ```
 
 The setup script builds the image, starts PostgreSQL and the service, and applies Liquibase changes.
-The transaction tester is available at `http://localhost:8080/`; Swagger UI is available at
-`http://localhost:8080/swagger-ui/index.html`.
+The browser UI is available at `http://localhost:8080/`. Use the **Transaction tester** to submit
+events and inspect their assessments, or use the **Rule console** to create and maintain fraud
+rules. Swagger UI is available at `http://localhost:8080/swagger-ui/index.html`.
 
 Use the lifecycle scripts on any machine:
 

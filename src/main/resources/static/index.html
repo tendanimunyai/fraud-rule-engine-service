@@ -14,16 +14,20 @@
         <p class="hero-copy">
           Submit a transaction and inspect the fraud decision, matched rules, and audit trail.
         </p>
+        <nav class="view-switcher" aria-label="Application views">
+          <button class="view-button active" type="button" data-view="transactions">Transaction tester</button>
+          <button class="view-button" type="button" data-view="rules">Rule console</button>
+        </nav>
       </header>
 
-      <section class="examples" aria-label="Example transactions">
+      <section id="transaction-examples" class="examples" aria-label="Example transactions">
         <span>Try an example</span>
         <button class="example-button" type="button" data-example="high-value">High value</button>
         <button class="example-button" type="button" data-example="cash">Cash withdrawal</button>
         <button class="example-button" type="button" data-example="normal">Normal payment</button>
       </section>
 
-      <div class="workspace">
+      <div id="transaction-workspace" class="workspace">
         <section class="panel form-panel" aria-labelledby="transaction-heading">
           <div class="panel-heading">
             <div>
@@ -105,6 +109,74 @@
           <div id="result" class="hidden" aria-live="polite"></div>
         </section>
       </div>
+
+      <section id="rules-workspace" class="rules-workspace hidden" aria-labelledby="rules-heading">
+        <div class="rules-intro">
+          <div>
+            <p class="eyebrow">Configuration</p>
+            <h2 id="rules-heading">Fraud rule console</h2>
+            <p>Create rules or update their conditions without redeploying the service.</p>
+          </div>
+          <button id="refresh-rules" class="secondary-button" type="button">Refresh rules</button>
+        </div>
+
+        <div class="rules-grid">
+          <section class="panel rule-form-panel" aria-labelledby="rule-form-heading">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Rule editor</p>
+                <h2 id="rule-form-heading">New rule</h2>
+              </div>
+              <button id="cancel-rule-edit" class="text-button hidden" type="button">Cancel edit</button>
+            </div>
+            <form id="rule-form">
+              <label>
+                Rule code <span aria-hidden="true">*</span>
+                <input name="code" maxlength="80" required pattern="[A-Z][A-Z0-9_]{2,79}" placeholder="ONLINE_HIGH_VALUE" />
+              </label>
+              <label>
+                Rule name <span aria-hidden="true">*</span>
+                <input name="name" maxlength="200" required placeholder="Large online payment" />
+              </label>
+              <label>
+                Reason shown when matched <span aria-hidden="true">*</span>
+                <textarea name="reasonTemplate" maxlength="500" required placeholder="Online payment exceeds the approved threshold"></textarea>
+              </label>
+              <label class="toggle-label">
+                <input name="active" type="checkbox" checked />
+                <span>Rule is active</span>
+              </label>
+
+              <div class="conditions-section">
+                <div class="section-heading">
+                  <div>
+                    <h3>Conditions</h3>
+                    <p>Every condition must match for the rule to trigger.</p>
+                  </div>
+                  <button id="add-condition" class="secondary-button" type="button">Add condition</button>
+                </div>
+                <div id="conditions" class="conditions" aria-live="polite"></div>
+              </div>
+
+              <div class="form-actions">
+                <button id="save-rule" class="primary-button" type="submit">Create rule</button>
+                <p id="rule-message" class="form-message" role="status"></p>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel rule-list-panel" aria-labelledby="configured-rules-heading">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Configured rules</p>
+                <h2 id="configured-rules-heading">Active and inactive rules</h2>
+              </div>
+            </div>
+            <div id="rules-loading" class="empty-state"><div class="empty-icon" aria-hidden="true">…</div><p>Open the rule console to load rules.</p></div>
+            <div id="rules-list" class="rules-list hidden" aria-live="polite"></div>
+          </section>
+        </div>
+      </section>
     </main>
     <script src="/app.js"></script>
   </body>

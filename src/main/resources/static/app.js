@@ -5,6 +5,19 @@ const submitButton = document.querySelector("#submit-button");
 const formMessage = document.querySelector("#form-message");
 const emptyResult = document.querySelector("#empty-result");
 const result = document.querySelector("#result");
+const transactionWorkspace = document.querySelector("#transaction-workspace");
+const transactionExamples = document.querySelector("#transaction-examples");
+const rulesWorkspace = document.querySelector("#rules-workspace");
+const ruleForm = document.querySelector("#rule-form");
+const conditions = document.querySelector("#conditions");
+const addConditionButton = document.querySelector("#add-condition");
+const cancelRuleEditButton = document.querySelector("#cancel-rule-edit");
+const saveRuleButton = document.querySelector("#save-rule");
+const ruleFormHeading = document.querySelector("#rule-form-heading");
+const ruleMessage = document.querySelector("#rule-message");
+const rulesLoading = document.querySelector("#rules-loading");
+const rulesList = document.querySelector("#rules-list");
+let editingRuleId = null;
 
 const examples = {
   "high-value": {
@@ -142,6 +155,146 @@ function renderError(message) {
   result.innerHTML = `<div class="error-card"><h3>Transaction was not assessed</h3><p>${escapeHtml(message)}</p></div>`;
 }
 
+function setRuleMessage(message = "", isError = false) {
+  ruleMessage.textContent = message;
+  ruleMessage.classList.toggle("error", isError);
+}
+
+function updateConditionLabels() {
+  conditions.querySelectorAll(".condition-row").forEach((row, index) => {
+    row.querySelector(".condition-number").textContent = `Condition ${index + 1}`;
+  });
+}
+
+function addCondition(condition = {}) {
+  const row = document.createElement("article");
+  row.className = "condition-row";
+  row.innerHTML = `
+    <div class="condition-header"><span class="condition-number"></span><button class="text-button remove-condition" type="button">Remove</button></div>
+    <div class="condition-fields">
+      <label>Field
+        <select class="condition-field" required>
+          <option value="AMOUNT">Amount</option>
+          <option value="COUNTRY_CODE">Country code</option>
+          <option value="CATEGORY">Category</option>
+          <option value="CURRENCY">Currency</option>
+          <option value="MERCHANT_NAME">Merchant name</option>
+          <option value="CUSTOMER_ID">Customer ID</option>
+          <option value="ATTRIBUTE">Dynamic attribute</option>
+        </select>
+      </label>
+      <label>Operator
+        <select class="condition-operator" required>
+          <option value="EQUALS">Equals</option>
+          <option value="IN">In list</option>
+          <option value="GREATER_THAN">Greater than</option>
+          <option value="GREATER_THAN_OR_EQUAL">Greater than or equal</option>
+          <option value="LESS_THAN">Less than</option>
+          <option value="LESS_THAN_OR_EQUAL">Less than or equal</option>
+          <option value="CONTAINS">Contains</option>
+        </select>
+      </label>
+      <label>Attribute key <span class="attribute-key-note">(for dynamic attributes)</span>
+        <input class="condition-attribute-key" maxlength="100" placeholder="deviceRiskScore" />
+      </label>
+      <label>Comparison value <span aria-hidden="true">*</span>
+        <input class="condition-value" maxlength="500" required placeholder="5000" />
+      </label>
+    </div>`;
+  row.querySelector(".condition-field").value = condition.field || "AMOUNT";
+  row.querySelector(".condition-operator").value = condition.operator || "EQUALS";
+  row.querySelector(".condition-attribute-key").value = condition.attributeKey || "";
+  row.querySelector(".condition-value").value = condition.comparisonValue || "";
+  row.querySelector(".remove-condition").addEventListener("click", () => {
+    row.remove();
+    updateConditionLabels();
+  });
+  conditions.append(row);
+  updateConditionLabels();
+}
+
+function resetRuleEditor() {
+  editingRuleId = null;
+  ruleForm.reset();
+  ruleForm.elements.code.disabled = false;
+  ruleForm.elements.active.checked = true;
+  conditions.replaceChildren();
+  addCondition();
+  ruleFormHeading.textContent = "New rule";
+  saveRuleButton.textContent = "Create rule";
+  cancelRuleEditButton.classList.add("hidden");
+  setRuleMessage();
+}
+
+function renderRules(rules) {
+  rulesLoading.classList.add("hidden");
+  rulesList.classList.remove("hidden");
+  if (!rules.length) {
+    rulesList.innerHTML = `<div class="empty-state"><div class="empty-icon" aria-hidden="true">+</div><p>No rules exist yet. Create the first rule using the editor.</p></div>`;
+    return;
+  }
+  rulesList.innerHTML = rules
+    .map(
+      (rule) => `
+        <article class="rule-card">
+          <div class="rule-card-heading">
+            <div><p class="rule-card-code">${escapeHtml(rule.code)}</p><p class="rule-card-name">${escapeHtml(rule.name)}</p></div>
+            <span class="rule-active ${rule.active ? "active" : "inactive"}">${rule.active ? "ACTIVE" : "INACTIVE"}</span>
+          </div>
+          <div class="condition-summary">${rule.conditions.map((condition) => `<span class="condition-chip">${escapeHtml(condition.field)} ${escapeHtml(condition.operator)} ${escapeHtml(condition.comparisonValue)}</span>`).join("")}</div>
+          <div class="rule-card-actions"><span class="rule-condition-count">${rule.conditions.length} condition${rule.conditions.length === 1 ? "" : "s"}</span><button class="secondary-button edit-rule" type="button" data-rule-id="${escapeHtml(rule.id)}">Edit</button></div>
+        </article>`,
+    )
+    .join("");
+  rulesList.querySelectorAll(".edit-rule").forEach((button) => {
+    button.addEventListener("click", () => {
+      const rule = rules.find((item) => item.id === button.dataset.ruleId);
+      if (rule) editRule(rule);
+    });
+  });
+}
+
+async function loadRules() {
+  rulesLoading.classList.remove("hidden");
+  rulesList.classList.add("hidden");
+  rulesLoading.innerHTML = `<div class="empty-icon" aria-hidden="true">…</div><p>Loading rules…</p>`;
+  try {
+    const response = await fetch("/api/v1/fraud-rules");
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.message || "Unable to load fraud rules.");
+    renderRules(body);
+  } catch (error) {
+    rulesLoading.innerHTML = `<div class="error-card"><h3>Rules are unavailable</h3><p>${escapeHtml(error.message)}</p></div>`;
+  }
+}
+
+function editRule(rule) {
+  editingRuleId = rule.id;
+  ruleForm.elements.code.value = rule.code;
+  ruleForm.elements.code.disabled = true;
+  ruleForm.elements.name.value = rule.name;
+  ruleForm.elements.reasonTemplate.value = rule.reasonTemplate;
+  ruleForm.elements.active.checked = rule.active;
+  conditions.replaceChildren();
+  rule.conditions.forEach(addCondition);
+  ruleFormHeading.textContent = `Edit ${rule.code}`;
+  saveRuleButton.textContent = "Save changes";
+  cancelRuleEditButton.classList.remove("hidden");
+  setRuleMessage("Editing an existing rule.");
+  window.scrollTo({ top: rulesWorkspace.offsetTop - 16, behavior: "smooth" });
+}
+
+function showView(view) {
+  const rulesView = view === "rules";
+  transactionWorkspace.classList.toggle("hidden", rulesView);
+  transactionExamples.classList.toggle("hidden", rulesView);
+  rulesWorkspace.classList.toggle("hidden", !rulesView);
+  document.querySelectorAll("[data-view]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.view === view);
+  });
+  if (rulesView) loadRules();
+}
+
 form.elements.occurredAt.value = localDateTimeNow();
 addAttribute("deviceRiskScore", "82");
 addAttributeButton.addEventListener("click", () => addAttribute());
@@ -186,3 +339,56 @@ form.addEventListener("submit", async (event) => {
     submitButton.disabled = false;
   }
 });
+
+addConditionButton.addEventListener("click", () => addCondition());
+cancelRuleEditButton.addEventListener("click", resetRuleEditor);
+document.querySelector("#refresh-rules").addEventListener("click", loadRules);
+document.querySelectorAll("[data-view]").forEach((button) => {
+  button.addEventListener("click", () => showView(button.dataset.view));
+});
+
+ruleForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!ruleForm.reportValidity()) return;
+
+  const ruleConditions = [...conditions.querySelectorAll(".condition-row")].map((row, position) => ({
+    position,
+    field: row.querySelector(".condition-field").value,
+    attributeKey: row.querySelector(".condition-attribute-key").value.trim() || null,
+    operator: row.querySelector(".condition-operator").value,
+    comparisonValue: row.querySelector(".condition-value").value.trim(),
+  }));
+  if (!ruleConditions.length) {
+    setRuleMessage("Add at least one condition.", true);
+    return;
+  }
+
+  const payload = {
+    code: ruleForm.elements.code.value.trim(),
+    name: ruleForm.elements.name.value.trim(),
+    reasonTemplate: ruleForm.elements.reasonTemplate.value.trim(),
+    active: ruleForm.elements.active.checked,
+    conditions: ruleConditions,
+  };
+  const editing = Boolean(editingRuleId);
+  saveRuleButton.disabled = true;
+  setRuleMessage(editing ? "Saving changes…" : "Creating rule…");
+  try {
+    const response = await fetch(editing ? `/api/v1/fraud-rules/${editingRuleId}` : "/api/v1/fraud-rules", {
+      method: editing ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.message || "The rule could not be saved.");
+    resetRuleEditor();
+    setRuleMessage(editing ? "Rule updated." : "Rule created.");
+    await loadRules();
+  } catch (error) {
+    setRuleMessage(error.message, true);
+  } finally {
+    saveRuleButton.disabled = false;
+  }
+});
+
+resetRuleEditor();
