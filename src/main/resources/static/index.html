@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fraud Rule Engine | Transaction Tester</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="hero">
+        <p class="eyebrow">Fraud Rule Engine</p>
+        <h1>Test a transaction</h1>
+        <p class="hero-copy">
+          Submit a transaction and inspect the fraud decision, matched rules, and audit trail.
+        </p>
+      </header>
+
+      <section class="examples" aria-label="Example transactions">
+        <span>Try an example</span>
+        <button class="example-button" type="button" data-example="high-value">High value</button>
+        <button class="example-button" type="button" data-example="cash">Cash withdrawal</button>
+        <button class="example-button" type="button" data-example="normal">Normal payment</button>
+      </section>
+
+      <div class="workspace">
+        <section class="panel form-panel" aria-labelledby="transaction-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Request</p>
+              <h2 id="transaction-heading">Transaction details</h2>
+            </div>
+            <span class="required-note"><span aria-hidden="true">*</span> Required</span>
+          </div>
+
+          <form id="transaction-form">
+            <div class="form-grid">
+              <label>
+                External transaction ID <span aria-hidden="true">*</span>
+                <input name="externalTransactionId" maxlength="100" required placeholder="payment-1001" />
+              </label>
+              <label>
+                Customer ID <span aria-hidden="true">*</span>
+                <input name="customerId" maxlength="100" required placeholder="customer-42" />
+              </label>
+              <label>
+                Category <span aria-hidden="true">*</span>
+                <select name="category" required>
+                  <option value="CARD_PAYMENT">Card payment</option>
+                  <option value="TRANSFER">Transfer</option>
+                  <option value="CASH_WITHDRAWAL">Cash withdrawal</option>
+                </select>
+              </label>
+              <label>
+                Amount <span aria-hidden="true">*</span>
+                <input name="amount" type="number" min="0.01" step="0.01" required placeholder="15000.00" />
+              </label>
+              <label>
+                Currency <span aria-hidden="true">*</span>
+                <input name="currency" maxlength="3" minlength="3" required value="ZAR" />
+              </label>
+              <label>
+                Country code <span aria-hidden="true">*</span>
+                <input name="countryCode" maxlength="2" minlength="2" required value="ZA" />
+              </label>
+              <label class="wide">
+                Merchant name
+                <input name="merchantName" maxlength="200" placeholder="Example Merchant" />
+              </label>
+              <label class="wide">
+                Occurred at <span aria-hidden="true">*</span>
+                <input name="occurredAt" type="datetime-local" required />
+              </label>
+            </div>
+
+            <div class="attributes-section">
+              <div class="section-heading">
+                <div>
+                  <h3>Dynamic attributes</h3>
+                  <p>Add any values that your fraud rules use, such as a device risk score.</p>
+                </div>
+                <button id="add-attribute" class="secondary-button" type="button">Add attribute</button>
+              </div>
+              <div id="attributes" class="attributes" aria-live="polite"></div>
+            </div>
+
+            <div class="form-actions">
+              <button id="submit-button" class="primary-button" type="submit">Assess transaction</button>
+              <p id="form-message" class="form-message" role="status"></p>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Response</p>
+              <h2 id="result-heading">Assessment</h2>
+            </div>
+          </div>
+          <div id="empty-result" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">✓</div>
+            <p>Submit a transaction to see its assessment here.</p>
+          </div>
+          <div id="result" class="hidden" aria-live="polite"></div>
+        </section>
+      </div>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
