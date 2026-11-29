@@ -1,0 +1,98 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-database-rules
+      author: codex
+      changes:
+        - createTable:
+            tableName: fraud_rule
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: code, type: 'VARCHAR(80)', constraints: { nullable: false, unique: true } }
+              - column: { name: name, type: 'VARCHAR(200)', constraints: { nullable: false } }
+              - column: { name: reason_template, type: 'VARCHAR(500)', constraints: { nullable: false } }
+              - column: { name: active, type: BOOLEAN, constraints: { nullable: false } }
+              - column: { name: created_at, type: 'TIMESTAMP WITH TIME ZONE', constraints: { nullable: false } }
+              - column: { name: updated_at, type: 'TIMESTAMP WITH TIME ZONE', constraints: { nullable: false } }
+        - createTable:
+            tableName: fraud_rule_condition
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: rule_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: position, type: INT, constraints: { nullable: false } }
+              - column: { name: field_name, type: 'VARCHAR(40)', constraints: { nullable: false } }
+              - column: { name: operator, type: 'VARCHAR(40)', constraints: { nullable: false } }
+              - column: { name: comparison_value, type: 'VARCHAR(500)', constraints: { nullable: false } }
+        - addForeignKeyConstraint:
+            baseTableName: fraud_rule_condition
+            baseColumnNames: rule_id
+            referencedTableName: fraud_rule
+            referencedColumnNames: id
+            constraintName: fk_fraud_rule_condition_rule
+            onDelete: CASCADE
+        - createIndex: { tableName: fraud_rule_condition, indexName: idx_fraud_rule_condition_rule, columns: [ { column: { name: rule_id } } ] }
+        - insert:
+            tableName: fraud_rule
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000001' }
+              - column: { name: code, value: HIGH_VALUE }
+              - column: { name: name, value: High value transaction }
+              - column: { name: reason_template, value: 'Transaction amount is at least 10000.00' }
+              - column: { name: active, valueBoolean: true }
+              - column: { name: created_at, valueComputed: CURRENT_TIMESTAMP }
+              - column: { name: updated_at, valueComputed: CURRENT_TIMESTAMP }
+        - insert:
+            tableName: fraud_rule_condition
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000011' }
+              - column: { name: rule_id, value: '00000000-0000-0000-0000-000000000001' }
+              - column: { name: position, valueNumeric: 0 }
+              - column: { name: field_name, value: AMOUNT }
+              - column: { name: operator, value: GREATER_THAN_OR_EQUAL }
+              - column: { name: comparison_value, value: '10000.00' }
+        - insert:
+            tableName: fraud_rule
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000002' }
+              - column: { name: code, value: HIGH_RISK_COUNTRY }
+              - column: { name: name, value: High risk country }
+              - column: { name: reason_template, value: 'Transaction originated in a configured high-risk country' }
+              - column: { name: active, valueBoolean: true }
+              - column: { name: created_at, valueComputed: CURRENT_TIMESTAMP }
+              - column: { name: updated_at, valueComputed: CURRENT_TIMESTAMP }
+        - insert:
+            tableName: fraud_rule_condition
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000012' }
+              - column: { name: rule_id, value: '00000000-0000-0000-0000-000000000002' }
+              - column: { name: position, valueNumeric: 0 }
+              - column: { name: field_name, value: COUNTRY_CODE }
+              - column: { name: operator, value: IN }
+              - column: { name: comparison_value, value: 'IR,KP,SY,RU' }
+        - insert:
+            tableName: fraud_rule
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000003' }
+              - column: { name: code, value: LARGE_CASH_WITHDRAWAL }
+              - column: { name: name, value: Large cash withdrawal }
+              - column: { name: reason_template, value: 'Cash withdrawal amount is at least 2000.00' }
+              - column: { name: active, valueBoolean: true }
+              - column: { name: created_at, valueComputed: CURRENT_TIMESTAMP }
+              - column: { name: updated_at, valueComputed: CURRENT_TIMESTAMP }
+        - insert:
+            tableName: fraud_rule_condition
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000013' }
+              - column: { name: rule_id, value: '00000000-0000-0000-0000-000000000003' }
+              - column: { name: position, valueNumeric: 0 }
+              - column: { name: field_name, value: CATEGORY }
+              - column: { name: operator, value: EQUALS }
+              - column: { name: comparison_value, value: CASH_WITHDRAWAL }
+        - insert:
+            tableName: fraud_rule_condition
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000014' }
+              - column: { name: rule_id, value: '00000000-0000-0000-0000-000000000003' }
+              - column: { name: position, valueNumeric: 1 }
+              - column: { name: field_name, value: AMOUNT }
+              - column: { name: operator, value: GREATER_THAN_OR_EQUAL }
+              - column: { name: comparison_value, value: '2000.00' }

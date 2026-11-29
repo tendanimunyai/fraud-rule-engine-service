@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-add-dynamic-transaction-attributes
+      author: codex
+      changes:
+        - createTable:
+            tableName: transaction_attribute
+            columns:
+              - column: { name: transaction_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: attribute_key, type: 'VARCHAR(100)', constraints: { nullable: false } }
+              - column: { name: attribute_value, type: 'VARCHAR(1000)', constraints: { nullable: false } }
+        - addPrimaryKey:
+            tableName: transaction_attribute
+            columnNames: transaction_id, attribute_key
+            constraintName: pk_transaction_attribute
+        - addForeignKeyConstraint:
+            baseTableName: transaction_attribute
+            baseColumnNames: transaction_id
+            referencedTableName: transaction_event
+            referencedColumnNames: id
+            constraintName: fk_transaction_attribute_transaction
+            onDelete: CASCADE
+        - addColumn:
+            tableName: fraud_rule_condition
+            columns:
+              - column: { name: attribute_key, type: 'VARCHAR(100)' }
