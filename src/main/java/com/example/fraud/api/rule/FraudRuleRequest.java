@@ -11,7 +11,6 @@ public record FraudRuleRequest(
     @NotBlank @Size(max = 200) String name,
     @NotBlank @Size(max = 500) String reasonTemplate,
     boolean active,
-    // Conditions are combined with AND; ATTRIBUTE fields must provide attributeKey.
     @NotEmpty List<@Valid RuleConditionRequest> conditions) {
   public record RuleConditionRequest(
       @Min(0) int position,

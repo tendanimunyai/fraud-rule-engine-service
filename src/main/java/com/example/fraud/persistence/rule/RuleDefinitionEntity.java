@@ -62,7 +62,6 @@ public class RuleDefinitionEntity {
     this.reasonTemplate = reasonTemplate;
     this.active = active;
     this.updatedAt = now;
-    // Replacing the managed collection also removes obsolete conditions via orphanRemoval.
     conditions.clear();
     replacement.forEach(this::addCondition);
   }
