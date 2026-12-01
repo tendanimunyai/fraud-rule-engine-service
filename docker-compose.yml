@@ -7,8 +7,16 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/fraud
       DB_USERNAME: fraud
       DB_PASSWORD: fraud
+      FRAUD_RULE_ADMIN_KEY: ${FRAUD_RULE_ADMIN_KEY:-demo-rule-admin-key}
+      FRAUD_REVIEW_KEY: ${FRAUD_REVIEW_KEY:-demo-review-key}
     ports:
       - "${APP_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
     depends_on:
       postgres:
         condition: service_healthy
@@ -26,7 +34,7 @@ services:
       timeout: 3s
       retries: 10
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data-baseline:/var/lib/postgresql/data
 
   test:
     profiles: ["tools"]
@@ -37,5 +45,5 @@ services:
     command: ["./gradlew", "--no-daemon", "test"]
 
 volumes:
-  postgres-data:
+  postgres-data-baseline:
 

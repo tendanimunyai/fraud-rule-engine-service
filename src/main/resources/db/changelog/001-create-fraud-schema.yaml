@@ -15,40 +15,55 @@ databaseChangeLog:
               - column: { name: merchant_name, type: 'VARCHAR(200)' }
               - column: { name: country_code, type: 'VARCHAR(2)', constraints: { nullable: false } }
               - column: { name: occurred_at, type: 'TIMESTAMP WITH TIME ZONE', constraints: { nullable: false } }
+        - createTable:
+            tableName: fraud_assessment
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
               - column: { name: fraud_flag, type: BOOLEAN, constraints: { nullable: false } }
+              - column: { name: payment_decision, type: 'VARCHAR(20)' }
+              - column: { name: review_status, type: 'VARCHAR(20)', constraints: { nullable: false } }
               - column: { name: assessed_at, type: 'TIMESTAMP WITH TIME ZONE', constraints: { nullable: false } }
+              - column: { name: original_assessment, type: 'VARCHAR(1000000)' }
+        - addForeignKeyConstraint:
+            baseTableName: fraud_assessment
+            baseColumnNames: id
+            referencedTableName: transaction_event
+            referencedColumnNames: id
+            constraintName: fk_assessment_transaction
+            onDelete: CASCADE
         - createTable:
             tableName: rule_evaluation
             columns:
               - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
-              - column: { name: transaction_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: assessment_id, type: UUID, constraints: { nullable: false } }
               - column: { name: rule_code, type: 'VARCHAR(80)', constraints: { nullable: false } }
               - column: { name: triggered, type: BOOLEAN, constraints: { nullable: false } }
               - column: { name: reason, type: 'VARCHAR(500)' }
               - column: { name: evaluated_at, type: 'TIMESTAMP WITH TIME ZONE', constraints: { nullable: false } }
         - createTable:
-            tableName: event_audit
+            tableName: assessment_audit
             columns:
               - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
-              - column: { name: transaction_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: assessment_id, type: UUID, constraints: { nullable: false } }
               - column: { name: action, type: 'VARCHAR(80)', constraints: { nullable: false } }
               - column: { name: details, type: 'VARCHAR(1000)', constraints: { nullable: false } }
               - column: { name: created_at, type: 'TIMESTAMP WITH TIME ZONE', constraints: { nullable: false } }
         - addForeignKeyConstraint:
             baseTableName: rule_evaluation
-            baseColumnNames: transaction_id
-            referencedTableName: transaction_event
+            baseColumnNames: assessment_id
+            referencedTableName: fraud_assessment
             referencedColumnNames: id
-            constraintName: fk_rule_evaluation_transaction
+            constraintName: fk_rule_evaluation_assessment
             onDelete: CASCADE
         - addForeignKeyConstraint:
-            baseTableName: event_audit
-            baseColumnNames: transaction_id
-            referencedTableName: transaction_event
+            baseTableName: assessment_audit
+            baseColumnNames: assessment_id
+            referencedTableName: fraud_assessment
             referencedColumnNames: id
-            constraintName: fk_event_audit_transaction
+            constraintName: fk_audit_assessment
             onDelete: CASCADE
         - createIndex: { tableName: transaction_event, indexName: idx_transaction_customer_occurred, columns: [ { column: { name: customer_id } }, { column: { name: occurred_at } } ] }
-        - createIndex: { tableName: rule_evaluation, indexName: idx_rule_evaluation_transaction, columns: [ { column: { name: transaction_id } } ] }
-        - createIndex: { tableName: event_audit, indexName: idx_event_audit_transaction, columns: [ { column: { name: transaction_id } } ] }
+        - createIndex: { tableName: rule_evaluation, indexName: idx_rule_evaluation_assessment, columns: [ { column: { name: assessment_id } } ] }
+        - createIndex: { tableName: assessment_audit, indexName: idx_assessment_audit_assessment, columns: [ { column: { name: assessment_id } } ] }
 
+        - createIndex: { tableName: fraud_assessment, indexName: idx_assessment_review_queue, columns: [ { column: { name: review_status } }, { column: { name: assessed_at } }, { column: { name: id } } ] }

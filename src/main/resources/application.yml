@@ -12,4 +12,11 @@ spring:
 server:
   error:
     include-message: always
+logging:
+  pattern:
+    level: "%5p [requestId:%X{requestId:-}]"
+fraud:
+  # Demo-only shared keys. Production should use authenticated users and roles.
+  rule-admin-key: ${FRAUD_RULE_ADMIN_KEY:demo-rule-admin-key}
+  review-key: ${FRAUD_REVIEW_KEY:demo-review-key}
 

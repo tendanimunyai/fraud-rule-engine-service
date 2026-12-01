@@ -1,5 +1,6 @@
-const form = document.querySelector("#transaction-form");
-const attributes = document.querySelector("#attributes");
+
+const transactionForm = document.querySelector("#transaction-form");
+const attributeRows = document.querySelector("#attributes");
 const addAttributeButton = document.querySelector("#add-attribute");
 const submitButton = document.querySelector("#submit-button");
 const formMessage = document.querySelector("#form-message");
@@ -19,10 +20,9 @@ const rulesLoading = document.querySelector("#rules-loading");
 const rulesList = document.querySelector("#rules-list");
 let editingRuleId = null;
 
-const examples = {
+const transactionScenarios = {
   "high-value": {
-    externalTransactionId: "high-value-1001",
-    customerId: "customer-42",
+    customerId: "a1b2c3d4-1111-4abc-8def-123456789001",
     category: "CARD_PAYMENT",
     amount: "15000.00",
     currency: "ZAR",
@@ -31,8 +31,7 @@ const examples = {
     attributes: { deviceRiskScore: "82", channel: "MOBILE_APP" },
   },
   cash: {
-    externalTransactionId: "cash-1001",
-    customerId: "customer-77",
+    customerId: "a1b2c3d4-1111-4abc-8def-123456789002",
     category: "CASH_WITHDRAWAL",
     amount: "2500.00",
     currency: "ZAR",
@@ -41,8 +40,7 @@ const examples = {
     attributes: { channel: "ATM" },
   },
   normal: {
-    externalTransactionId: "normal-1001",
-    customerId: "customer-10",
+    customerId: "a1b2c3d4-1111-4abc-8def-123456789003",
     category: "CARD_PAYMENT",
     amount: "125.50",
     currency: "ZAR",
@@ -50,8 +48,92 @@ const examples = {
     merchantName: "Corner Cafe",
     attributes: { channel: "POS" },
   },
+  threshold: {
+    customerId: "a1b2c3d4-1111-4abc-8def-123456789001",
+    category: "CARD_PAYMENT",
+    amount: "10000.00",
+    currency: "ZAR",
+    countryCode: "ZA",
+    merchantName: "Example Merchant",
+    attributes: {},
+  },
+  "below-threshold": {
+    customerId: "a1b2c3d4-1111-4abc-8def-123456789001",
+    category: "CARD_PAYMENT",
+    amount: "9999.99",
+    currency: "ZAR",
+    countryCode: "ZA",
+    merchantName: "Example Merchant",
+    attributes: {},
+  },
+  "risk-country": {
+    customerId: "a1b2c3d4-1111-4abc-8def-123456789004",
+    category: "CARD_PAYMENT",
+    amount: "125.50",
+    currency: "ZAR",
+    countryCode: "IR",
+    merchantName: "Travel Merchant",
+    attributes: {},
+  },
+  transfer: {
+    customerId: "a1b2c3d4-1111-4abc-8def-123456789005",
+    category: "TRANSFER",
+    amount: "750.00",
+    currency: "ZAR",
+    countryCode: "ZA",
+    merchantName: "",
+    attributes: { channel: "ONLINE" },
+  },
+  device: {
+    customerId: "a1b2c3d4-1111-4abc-8def-123456789006",
+    category: "CARD_PAYMENT",
+    amount: "125.50",
+    currency: "ZAR",
+    countryCode: "ZA",
+    merchantName: "Online Store",
+    attributes: { deviceRiskScore: "95", channel: "MOBILE_APP" },
+  },
 };
 
+// These examples work with the matching scenarios in the transaction tester.
+const ruleExamples = {
+  device: {
+    code: "DEMO_DEVICE_RISK",
+    name: "High device risk score",
+    conditions: [{ field: "ATTRIBUTE", attributeKey: "deviceRiskScore", operator: "GREATER_THAN_OR_EQUAL", comparisonValue: "80" }],
+  },
+  card: {
+    code: "DEMO_LARGE_CARD",
+    name: "Large card payment",
+    conditions: [
+      { field: "CATEGORY", operator: "EQUALS", comparisonValue: "CARD_PAYMENT" },
+      { field: "AMOUNT", operator: "GREATER_THAN_OR_EQUAL", comparisonValue: "10000" },
+    ],
+  },
+  transfer: {
+    code: "DEMO_LARGE_TRANSFER",
+    name: "Large transfer",
+    conditions: [
+      { field: "CATEGORY", operator: "EQUALS", comparisonValue: "TRANSFER" },
+      { field: "AMOUNT", operator: "GREATER_THAN_OR_EQUAL", comparisonValue: "700" },
+    ],
+  },
+  merchant: {
+    code: "DEMO_MERCHANT",
+    name: "Online store payment",
+    conditions: [{ field: "MERCHANT_NAME", operator: "CONTAINS", comparisonValue: "Online Store" }],
+  },
+  mobile: {
+    code: "DEMO_MOBILE_PAYMENT",
+    name: "High-value mobile payment",
+    conditions: [
+      { field: "ATTRIBUTE", attributeKey: "channel", operator: "EQUALS", comparisonValue: "MOBILE_APP" },
+      { field: "AMOUNT", operator: "GREATER_THAN_OR_EQUAL", comparisonValue: "10000" },
+    ],
+  },
+};
+
+// The datetime-local input expects local wall time without a UTC offset.
 function localDateTimeNow() {
   const now = new Date();
   now.setSeconds(0, 0);
@@ -59,6 +141,7 @@ function localDateTimeNow() {
   return new Date(now - offset).toISOString().slice(0, 16);
 }
 
+// Escape API and user values before inserting them into HTML templates.
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -76,7 +159,7 @@ function addAttribute(key = "", value = "") {
     <input class="attribute-value" maxlength="1000" placeholder="Value" value="${escapeHtml(value)}" aria-label="Attribute value" />
     <button class="remove-attribute" type="button">Remove</button>`;
   row.querySelector(".remove-attribute").addEventListener("click", () => row.remove());
-  attributes.append(row);
+  attributeRows.append(row);
 }
 
 function setMessage(message = "", isError = false) {
@@ -86,7 +169,7 @@ function setMessage(message = "", isError = false) {
 
 function collectAttributes() {
   const values = {};
-  attributes.querySelectorAll(".attribute-row").forEach((row) => {
+  attributeRows.querySelectorAll(".attribute-row").forEach((row) => {
     const key = row.querySelector(".attribute-key").value.trim();
     const value = row.querySelector(".attribute-value").value.trim();
     if (key && value) values[key] = value;
@@ -94,20 +177,87 @@ function collectAttributes() {
   return values;
 }
 
-function loadExample(example) {
-  const sample = examples[example];
-  Object.entries(sample).forEach(([key, value]) => {
-    if (key === "attributes") return;
-    form.elements[key].value = value;
+// Give each example submission a fresh external ID so it creates a new assessment.
+function loadExample(scenarioName) {
+  const scenario = transactionScenarios[scenarioName];
+  if (!scenario) return;
+
+  const { attributes: scenarioAttributes, ...transactionFields } = scenario;
+  Object.entries(transactionFields).forEach(([fieldName, fieldValue]) => {
+    transactionForm.elements[fieldName].value = fieldValue;
   });
-  form.elements.occurredAt.value = localDateTimeNow();
-  attributes.replaceChildren();
-  Object.entries(sample.attributes).forEach(([key, value]) => addAttribute(key, value));
-  setMessage("Example loaded. Each submission needs a unique external transaction ID.");
+  const uniqueSuffix = globalThis.crypto?.randomUUID?.()
+    || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+  transactionForm.elements.externalTransactionId.value = `test-${scenarioName}-${uniqueSuffix}`;
+  transactionForm.elements.occurredAt.value = localDateTimeNow();
+  attributeRows.replaceChildren();
+  Object.entries(scenarioAttributes).forEach(([key, value]) => addAttribute(key, value));
+  setMessage("Test request generated with a new ID. Review the details, then assess it.");
 }
 
 function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" }).format(new Date(value));
+}
+
+const conditionLabels = {
+  AMOUNT: "Amount",
+  COUNTRY_CODE: "Country",
+  CATEGORY: "Transaction category",
+  CURRENCY: "Currency",
+  MERCHANT_NAME: "Merchant",
+  CUSTOMER_ID: "Customer ID",
+  CUSTOMER_PREVIOUS_TRANSACTION_COUNT: "Earlier customer transactions",
+};
+
+const operatorLabels = {
+  EQUALS: "equals", IN: "is one of", CONTAINS: "contains", GREATER_THAN: "is greater than",
+  GREATER_THAN_OR_EQUAL: "is at least", LESS_THAN: "is less than", LESS_THAN_OR_EQUAL: "is at most",
+};
+
+// Recover the value used for the assessment, including the recorded history count.
+function conditionActualValue(assessment, condition) {
+  switch (condition.field) {
+    case "AMOUNT": return `${assessment.amount} ${assessment.currency}`;
+    case "COUNTRY_CODE": return assessment.countryCode;
+    case "CATEGORY": return assessment.category;
+    case "CURRENCY": return assessment.currency;
+    case "MERCHANT_NAME": return assessment.merchantName;
+    case "CUSTOMER_ID": return assessment.customerId;
+    case "ATTRIBUTE": return assessment.attributes?.[condition.attributeKey];
+    case "CUSTOMER_PREVIOUS_TRANSACTION_COUNT": {
+      const historyAudit = assessment.auditTrail.find((audit) => audit.action === "HISTORY_CHECKED");
+      return historyAudit?.details.match(/Prior customer transaction count=(\d+)/)?.[1];
+    }
+    default: return null;
+  }
+}
+
+// Use the stored rule snapshot so later edits do not change the displayed explanation.
+function matchedRuleDetails(assessment) {
+  const matchedRules = assessment.ruleEvaluations.filter((rule) => rule.triggered);
+  if (!matchedRules.length) return "<p>No fraud rules matched this transaction.</p>";
+
+  return matchedRules.map((rule) => {
+    let ruleDefinition;
+    try {
+      ruleDefinition = rule.ruleSnapshot ? JSON.parse(rule.ruleSnapshot) : null;
+    } catch {
+      ruleDefinition = null;
+    }
+    const conditionDetails = (Array.isArray(ruleDefinition?.conditions) ? ruleDefinition.conditions : [])
+      .map((condition) => {
+        const fieldName = condition.field === "ATTRIBUTE"
+          ? `Attribute: ${condition.attributeKey}` : (conditionLabels[condition.field] || condition.field);
+        const operator = operatorLabels[condition.operator] || condition.operator;
+        const actual = conditionActualValue(assessment, condition);
+        const actualText = actual == null ? "not available" : String(actual);
+        return `<li>${escapeHtml(fieldName)}: ${escapeHtml(actualText)} <span class="condition-explanation">(rule ${escapeHtml(operator)} ${escapeHtml(condition.comparisonValue)})</span></li>`;
+      }).join("");
+    return `<article class="rule-item"><strong class="rule-code">${escapeHtml(ruleDefinition?.name || rule.ruleCode)}</strong>
+      <p class="rule-reason">${escapeHtml(rule.reason || "A fraud rule matched this transaction.")}</p>
+      ${conditionDetails ? `<ul class="risk-conditions">${conditionDetails}</ul>` : ""}
+      <span class="risk-rule-code">Rule: ${escapeHtml(rule.ruleCode)}</span></article>`;
+  }).join("");
 }
 
 function renderAssessment(assessment) {
@@ -141,9 +291,10 @@ function renderAssessment(assessment) {
   result.classList.remove("hidden");
   result.innerHTML = `
     <div class="decision ${flagged ? "flagged" : "clear"}">
-      <div><strong>${flagged ? "Fraud review required" : "No fraud indicators"}</strong><small>${flagged ? "At least one rule was triggered." : "No active rules were triggered."}</small></div>
-      <span class="decision-tag">${flagged ? "FLAGGED" : "CLEAR"}</span>
+      <div><strong>${flagged ? "Fraud review required" : "No fraud indicators"}</strong><small>${flagged ? "At least one rule was triggered. The payment system must enforce the review decision." : "No active rules were triggered."}</small></div>
+      <span class="decision-tag">${escapeHtml(assessment.paymentDecision || "LEGACY")}</span>
     </div>
+    <section class="response-section"><h3>Fraud risk details</h3><p class="risk-note">Matched rules indicate risk, not confirmed fraud.</p><div class="rule-list">${matchedRuleDetails(assessment)}</div></section>
     <section class="response-section"><h3>Rule evaluations</h3><div class="rule-list">${rules || "No active rules were evaluated."}</div></section>
     <section class="response-section"><h3>Audit trail</h3><div class="audit-list">${audits || "No audit entries."}</div></section>
     <p class="request-id">Transaction ID: ${escapeHtml(assessment.id)}</p>`;
@@ -180,6 +331,7 @@ function addCondition(condition = {}) {
           <option value="CURRENCY">Currency</option>
           <option value="MERCHANT_NAME">Merchant name</option>
           <option value="CUSTOMER_ID">Customer ID</option>
+          <option value="CUSTOMER_PREVIOUS_TRANSACTION_COUNT">Previous customer transactions</option>
           <option value="ATTRIBUTE">Dynamic attribute</option>
         </select>
       </label>
@@ -215,7 +367,9 @@ function addCondition(condition = {}) {
 
 function resetRuleEditor() {
   editingRuleId = null;
+  const administratorKey = ruleForm.elements.adminKey.value;
   ruleForm.reset();
+  ruleForm.elements.adminKey.value = administratorKey;
   ruleForm.elements.code.disabled = false;
   ruleForm.elements.active.checked = true;
   conditions.replaceChildren();
@@ -224,6 +378,20 @@ function resetRuleEditor() {
   saveRuleButton.textContent = "Create rule";
   cancelRuleEditButton.classList.add("hidden");
   setRuleMessage();
+}
+
+function loadRuleExample(exampleName) {
+  const example = ruleExamples[exampleName];
+  if (!example) return;
+
+  resetRuleEditor();
+  const uniqueSuffix = (globalThis.crypto?.randomUUID?.() || `${Date.now()}${Math.random().toString(36).slice(2)}`)
+    .replaceAll("-", "").toUpperCase().slice(-12);
+  ruleForm.elements.code.value = `${example.code}_${uniqueSuffix}`;
+  ruleForm.elements.name.value = example.name;
+  conditions.replaceChildren();
+  example.conditions.forEach(addCondition);
+  setRuleMessage("Example loaded. Review the active rule and create it when ready.");
 }
 
 function renderRules(rules) {
@@ -273,7 +441,6 @@ function editRule(rule) {
   ruleForm.elements.code.value = rule.code;
   ruleForm.elements.code.disabled = true;
   ruleForm.elements.name.value = rule.name;
-  ruleForm.elements.reasonTemplate.value = rule.reasonTemplate;
   ruleForm.elements.active.checked = rule.active;
   conditions.replaceChildren();
   rule.conditions.forEach(addCondition);
@@ -286,8 +453,9 @@ function editRule(rule) {
 
 function showView(view) {
   const rulesView = view === "rules";
-  transactionWorkspace.classList.toggle("hidden", rulesView);
-  transactionExamples.classList.toggle("hidden", rulesView);
+  const transactionView = view === "transactions";
+  transactionWorkspace.classList.toggle("hidden", !transactionView);
+  transactionExamples.classList.toggle("hidden", !transactionView);
   rulesWorkspace.classList.toggle("hidden", !rulesView);
   document.querySelectorAll("[data-view]").forEach((button) => {
     button.classList.toggle("active", button.dataset.view === view);
@@ -295,27 +463,27 @@ function showView(view) {
   if (rulesView) loadRules();
 }
 
-form.elements.occurredAt.value = localDateTimeNow();
+transactionForm.elements.occurredAt.value = localDateTimeNow();
 addAttribute("deviceRiskScore", "82");
 addAttributeButton.addEventListener("click", () => addAttribute());
 document.querySelectorAll("[data-example]").forEach((button) => {
   button.addEventListener("click", () => loadExample(button.dataset.example));
 });
 
-form.addEventListener("submit", async (event) => {
+transactionForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!form.reportValidity()) return;
+  if (!transactionForm.reportValidity()) return;
 
-  const data = new FormData(form);
-  const occurredAt = new Date(data.get("occurredAt"));
+  const formData = new FormData(transactionForm);
+  const occurredAt = new Date(formData.get("occurredAt"));
   const payload = {
-    externalTransactionId: data.get("externalTransactionId").trim(),
-    customerId: data.get("customerId").trim(),
-    category: data.get("category"),
-    amount: Number(data.get("amount")),
-    currency: data.get("currency").trim().toUpperCase(),
-    merchantName: data.get("merchantName").trim() || null,
-    countryCode: data.get("countryCode").trim().toUpperCase(),
+    externalTransactionId: formData.get("externalTransactionId").trim(),
+    customerId: formData.get("customerId").trim(),
+    category: formData.get("category"),
+    amount: Number(formData.get("amount")),
+    currency: formData.get("currency").trim().toUpperCase(),
+    merchantName: formData.get("merchantName").trim() || null,
+    countryCode: formData.get("countryCode").trim().toUpperCase(),
     occurredAt: occurredAt.toISOString(),
     attributes: collectAttributes(),
   };
@@ -347,6 +515,10 @@ document.querySelectorAll("[data-view]").forEach((button) => {
   button.addEventListener("click", () => showView(button.dataset.view));
 });
 
+document.querySelectorAll("[data-rule-example]").forEach((button) => {
+  button.addEventListener("click", () => loadRuleExample(button.dataset.ruleExample));
+});
+
 ruleForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!ruleForm.reportValidity()) return;
@@ -366,7 +538,6 @@ ruleForm.addEventListener("submit", async (event) => {
   const payload = {
     code: ruleForm.elements.code.value.trim(),
     name: ruleForm.elements.name.value.trim(),
-    reasonTemplate: ruleForm.elements.reasonTemplate.value.trim(),
     active: ruleForm.elements.active.checked,
     conditions: ruleConditions,
   };
@@ -374,9 +545,10 @@ ruleForm.addEventListener("submit", async (event) => {
   saveRuleButton.disabled = true;
   setRuleMessage(editing ? "Saving changes…" : "Creating rule…");
   try {
+    const adminKey = ruleForm.elements.adminKey.value;
     const response = await fetch(editing ? `/api/v1/fraud-rules/${editingRuleId}` : "/api/v1/fraud-rules", {
       method: editing ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${adminKey}` },
       body: JSON.stringify(payload),
     });
     const body = await response.json();

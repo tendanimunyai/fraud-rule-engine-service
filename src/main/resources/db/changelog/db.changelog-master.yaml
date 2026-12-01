@@ -5,4 +5,9 @@ databaseChangeLog:
       file: db/changelog/002-create-database-rules.yaml
   - include:
       file: db/changelog/003-add-dynamic-transaction-attributes.yaml
-
+  - include:
+      file: db/changelog/004-rule-history.yaml
+  - include:
+      file: db/changelog/006-demo-customers.yaml
+  - include:
+      file: db/changelog/007-demo-customer-history.yaml

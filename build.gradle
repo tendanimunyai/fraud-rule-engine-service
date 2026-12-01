@@ -1,11 +1,12 @@
 plugins {
     id 'java'
+    id 'jacoco'
     id 'org.springframework.boot' version '3.4.2'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'com.diffplug.spotless' version '7.0.2'
 }
 
-group = 'com.example'
+group = 'com.fraudengine'
 version = '0.0.1-SNAPSHOT'
 
 java {
@@ -34,6 +35,11 @@ dependencies {
 
 tasks.named('test') { useJUnitPlatform() }
 
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+    reports { xml.required = true; html.required = true }
+}
+
 spotless {
     java {
         googleJavaFormat('1.25.2')
@@ -44,3 +50,17 @@ spotless {
 // Keep formatting automatic for the usual build lifecycle.
 tasks.named('build') { dependsOn 'spotlessApply' }
 
+
+// Opt-in: starts the application on a random port and sends concurrent HTTP requests.
+tasks.register('stressTest', Test) {
+    description = 'Run the opt-in concurrent transaction stress test.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'stress' }
+    outputs.upToDateWhen { false }
+    systemProperty 'stress.requests', System.getProperty('stress.requests', '200')
+    systemProperty 'stress.concurrency', System.getProperty('stress.concurrency', '10')
+    testLogging { events 'passed', 'failed', 'skipped'; showStandardStreams = true }
+}
+tasks.named('test') { useJUnitPlatform { excludeTags 'stress' } }

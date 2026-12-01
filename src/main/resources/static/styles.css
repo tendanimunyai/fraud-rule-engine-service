@@ -37,7 +37,11 @@ h3 { margin-bottom: 5px; font-size: 1rem; }
 .view-button { border: 1px solid var(--line); background: var(--surface); color: var(--muted); padding: 9px 12px; }
 .view-button.active { border-color: var(--blue); background: var(--blue); color: #fff; }
 
-.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 22px; color: var(--muted); font-size: 0.9rem; }
+.examples { display: grid; gap: 10px; margin-bottom: 22px; color: var(--muted); font-size: 0.9rem; }
+.examples-intro { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.examples-intro strong { color: var(--ink); }
+.example-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.examples-note { margin: 0; font-size: 0.82rem; }
 
 button { cursor: pointer; border-radius: 7px; font-weight: 700; transition: background 150ms ease, border-color 150ms ease, transform 150ms ease; }
 button:hover { transform: translateY(-1px); }
@@ -92,6 +96,9 @@ input:focus, select:focus { outline: 3px solid rgb(23 105 170 / 17%); border-col
 .rule-status.matched { color: var(--red); }
 .rule-status.not-matched { color: var(--green); }
 .rule-reason, .audit-details, .audit-time { margin: 7px 0 0; color: var(--muted); font-size: 0.83rem; line-height: 1.4; }
+.risk-note, .risk-rule-code, .condition-explanation { color: var(--muted); font-size: 0.8rem; }
+.risk-conditions { margin: 10px 0; padding-left: 20px; font-size: 0.86rem; line-height: 1.5; overflow-wrap: anywhere; }
+.risk-rule-code { display: block; overflow-wrap: anywhere; }
 .audit-time { white-space: nowrap; }
 .request-id { margin: 22px 0 0; color: var(--muted); font-size: 0.76rem; overflow-wrap: anywhere; }
 .error-card { border: 1px solid #fecaca; border-radius: 9px; background: var(--red-soft); color: #8b1e25; padding: 16px; }

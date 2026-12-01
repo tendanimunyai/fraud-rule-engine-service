@@ -21,10 +21,21 @@
       </header>
 
       <section id="transaction-examples" class="examples" aria-label="Example transactions">
-        <span>Try an example</span>
-        <button class="example-button" type="button" data-example="high-value">High value</button>
-        <button class="example-button" type="button" data-example="cash">Cash withdrawal</button>
-        <button class="example-button" type="button" data-example="normal">Normal payment</button>
+        <div class="examples-intro">
+          <strong>Generate a test request</strong>
+          <span>Choose a scenario to fill the form. You can edit it before submitting.</span>
+        </div>
+        <div class="example-actions">
+          <button class="example-button" type="button" data-example="normal">Normal payment</button>
+          <button class="example-button" type="button" data-example="high-value">High value</button>
+          <button class="example-button" type="button" data-example="threshold">High-value threshold</button>
+          <button class="example-button" type="button" data-example="below-threshold">Below threshold</button>
+          <button class="example-button" type="button" data-example="risk-country">High-risk country</button>
+          <button class="example-button" type="button" data-example="cash">Cash withdrawal</button>
+          <button class="example-button" type="button" data-example="transfer">Bank transfer</button>
+          <button class="example-button" type="button" data-example="device">High device score</button>
+        </div>
+        <p class="examples-note">Each request gets a new ID. Results depend on your currently active rules.</p>
       </section>
 
       <div id="transaction-workspace" class="workspace">
@@ -41,11 +52,11 @@
             <div class="form-grid">
               <label>
                 External transaction ID <span aria-hidden="true">*</span>
-                <input name="externalTransactionId" maxlength="100" required placeholder="payment-1001" />
+                <input name="externalTransactionId" maxlength="100" required placeholder="550e8400-e29b-41d4-a716-446655440000" />
               </label>
               <label>
                 Customer ID <span aria-hidden="true">*</span>
-                <input name="customerId" maxlength="100" required placeholder="customer-42" />
+                <input name="customerId" maxlength="100" required placeholder="a1b2c3d4-1111-4abc-8def-123456789001" />
               </label>
               <label>
                 Category <span aria-hidden="true">*</span>
@@ -64,7 +75,7 @@
                 <input name="currency" maxlength="3" minlength="3" required value="ZAR" />
               </label>
               <label>
-                Country code <span aria-hidden="true">*</span>
+                Transaction origin country code <span aria-hidden="true">*</span>
                 <input name="countryCode" maxlength="2" minlength="2" required value="ZA" />
               </label>
               <label class="wide">
@@ -120,6 +131,21 @@
           <button id="refresh-rules" class="secondary-button" type="button">Refresh rules</button>
         </div>
 
+        <section class="examples rule-examples" aria-label="Example fraud rules">
+          <div class="examples-intro">
+            <strong>Start with an example</strong>
+            <span>Choose a rule to fill the editor, then review and create it.</span>
+          </div>
+          <div class="example-actions">
+            <button class="example-button" type="button" data-rule-example="device">High device score</button>
+            <button class="example-button" type="button" data-rule-example="card">Large card payment</button>
+            <button class="example-button" type="button" data-rule-example="transfer">Large transfer</button>
+            <button class="example-button" type="button" data-rule-example="merchant">Merchant name</button>
+            <button class="example-button" type="button" data-rule-example="mobile">Mobile high-value payment</button>
+          </div>
+          <p class="examples-note">Examples are active once created and affect subsequent transactions. Use the transaction tester's matching scenarios to try them.</p>
+        </section>
+
         <div class="rules-grid">
           <section class="panel rule-form-panel" aria-labelledby="rule-form-heading">
             <div class="panel-heading">
@@ -131,16 +157,18 @@
             </div>
             <form id="rule-form">
               <label>
+                Rule administrator key
+                <input name="adminKey" type="password" value="demo-rule-admin-key" autocomplete="off" required />
+              </label>
+              <p class="examples-note">The key is prefilled for this demo. Production access should use authenticated user roles.</p>
+              <label>
                 Rule code <span aria-hidden="true">*</span>
+                <!-- Mirrors the server rule-code format: 3–80 uppercase letters, digits or underscores, starting with a letter. -->
                 <input name="code" maxlength="80" required pattern="[A-Z][A-Z0-9_]{2,79}" placeholder="ONLINE_HIGH_VALUE" />
               </label>
               <label>
                 Rule name <span aria-hidden="true">*</span>
                 <input name="name" maxlength="200" required placeholder="Large online payment" />
-              </label>
-              <label>
-                Reason shown when matched <span aria-hidden="true">*</span>
-                <textarea name="reasonTemplate" maxlength="500" required placeholder="Online payment exceeds the approved threshold"></textarea>
               </label>
               <label class="toggle-label">
                 <input name="active" type="checkbox" checked />
