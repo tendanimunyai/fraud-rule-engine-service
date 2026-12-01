@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-demo-customers
+      author: codex
+      changes:
+        - createTable:
+            tableName: demo_customer
+            columns:
+              - column: { name: id, type: 'VARCHAR(100)', constraints: { primaryKey: true, nullable: false } }
+              - column: { name: display_name, type: 'VARCHAR(200)', constraints: { nullable: false } }
+        - insert:
+            tableName: demo_customer
+            columns:
+              - column: { name: id, value: 'demo-customer-42' }
+              - column: { name: display_name, value: 'Alex Demo' }
+        - insert:
+            tableName: demo_customer
+            columns:
+              - column: { name: id, value: 'demo-customer-77' }
+              - column: { name: display_name, value: 'Sam Demo' }
+        - insert:
+            tableName: demo_customer
+            columns:
+              - column: { name: id, value: 'demo-customer-19' }
+              - column: { name: display_name, value: 'Taylor Demo' }

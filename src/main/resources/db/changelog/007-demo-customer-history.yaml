@@ -1,0 +1,87 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-demo-customer-history
+      author: codex
+      changes:
+        - insert:
+            tableName: transaction_event
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000101' }
+              - column: { name: external_transaction_id, value: 'synthetic-demo-history-1' }
+              - column: { name: customer_id, value: 'demo-customer-42' }
+              - column: { name: category, value: CARD_PAYMENT }
+              - column: { name: amount, valueNumeric: 100.00 }
+              - column: { name: currency, value: ZAR }
+              - column: { name: merchant_name, value: 'Synthetic history' }
+              - column: { name: country_code, value: ZA }
+              - column: { name: occurred_at, value: '2020-01-01 10:00:00+00' }
+        - insert:
+            tableName: transaction_event
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000102' }
+              - column: { name: external_transaction_id, value: 'synthetic-demo-history-2' }
+              - column: { name: customer_id, value: 'demo-customer-42' }
+              - column: { name: category, value: CARD_PAYMENT }
+              - column: { name: amount, valueNumeric: 150.00 }
+              - column: { name: currency, value: ZAR }
+              - column: { name: merchant_name, value: 'Synthetic history' }
+              - column: { name: country_code, value: ZA }
+              - column: { name: occurred_at, value: '2020-01-02 10:00:00+00' }
+        - insert:
+            tableName: fraud_assessment
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000101' }
+              - column: { name: fraud_flag, valueBoolean: false }
+              - column: { name: assessed_at, value: '2020-01-01 10:00:00+00' }
+              - column: { name: review_status, value: LEGACY }
+        - insert:
+            tableName: fraud_assessment
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000102' }
+              - column: { name: fraud_flag, valueBoolean: false }
+              - column: { name: assessed_at, value: '2020-01-02 10:00:00+00' }
+              - column: { name: review_status, value: LEGACY }
+        - insert:
+            tableName: assessment_audit
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000107' }
+              - column: { name: assessment_id, value: '00000000-0000-0000-0000-000000000101' }
+              - column: { name: action, value: SYNTHETIC_DEMO }
+              - column: { name: details, value: 'Synthetic transaction history created for demonstration' }
+              - column: { name: created_at, value: '2020-01-01 10:00:00+00' }
+        - insert:
+            tableName: assessment_audit
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000108' }
+              - column: { name: assessment_id, value: '00000000-0000-0000-0000-000000000102' }
+              - column: { name: action, value: SYNTHETIC_DEMO }
+              - column: { name: details, value: 'Synthetic transaction history created for demonstration' }
+              - column: { name: created_at, value: '2020-01-02 10:00:00+00' }
+        - insert:
+            tableName: fraud_rule
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000104' }
+              - column: { name: code, value: DEMO_CUSTOMER_HISTORY }
+              - column: { name: name, value: 'Demo customer history' }
+              - column: { name: active, valueBoolean: true }
+              - column: { name: created_at, valueComputed: CURRENT_TIMESTAMP }
+              - column: { name: updated_at, valueComputed: CURRENT_TIMESTAMP }
+              - column: { name: version, valueNumeric: 0 }
+        - insert:
+            tableName: fraud_rule_condition
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000105' }
+              - column: { name: rule_id, value: '00000000-0000-0000-0000-000000000104' }
+              - column: { name: position, valueNumeric: 0 }
+              - column: { name: field_name, value: CUSTOMER_PREVIOUS_TRANSACTION_COUNT }
+              - column: { name: operator, value: GREATER_THAN_OR_EQUAL }
+              - column: { name: comparison_value, value: '2' }
+        - insert:
+            tableName: fraud_rule_condition
+            columns:
+              - column: { name: id, value: '00000000-0000-0000-0000-000000000106' }
+              - column: { name: rule_id, value: '00000000-0000-0000-0000-000000000104' }
+              - column: { name: position, valueNumeric: 1 }
+              - column: { name: field_name, value: CUSTOMER_ID }
+              - column: { name: operator, value: EQUALS }
+              - column: { name: comparison_value, value: 'demo-customer-42' }

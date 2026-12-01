@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-rule-history
+      author: codex
+      changes:
+        - addColumn:
+            tableName: rule_evaluation
+            columns:
+              - column: { name: rule_snapshot, type: 'VARCHAR(1000000)' }
+        - addColumn:
+            tableName: fraud_rule
+            columns:
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - createTable:
+            tableName: fraud_rule_audit
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: rule_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: action, type: 'VARCHAR(20)', constraints: { nullable: false } }
+              - column: { name: changed_at, type: 'TIMESTAMP WITH TIME ZONE', constraints: { nullable: false } }
+              - column: { name: rule_snapshot, type: TEXT, constraints: { nullable: false } }
+        - createIndex: { tableName: fraud_rule_audit, indexName: idx_fraud_rule_audit_rule, columns: [ { column: { name: rule_id } } ] }
